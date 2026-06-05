@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-dark: rgba(15, 23, 42, 0.85);
+  --color-bg-darker: rgba(2, 6, 23, 0.95);
+  --color-border-custom: rgba(255, 255, 255, 0.1);
+  --font-inter: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-anta: 'Anta', sans-serif;
+}
+
+@layer base {
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+    overflow: hidden;
+    background-color: transparent !important;
+    line-height: 1.2;
+  }
+}
+
+/* Animations */
+@keyframes pulse-critical {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes flash-bg {
+  0% {
+    background-color: rgba(239, 68, 68, 0.2);
+  }
+
+  50% {
+    background-color: rgba(239, 68, 68, 0.5);
+  }
+
+  100% {
+    background-color: rgba(239, 68, 68, 0.2);
+  }
+}
+
+@keyframes blink-green {
+  0% {
+    opacity: 0.1;
+  }
+
+  50% {
+    opacity: 1;
+    color: #4ade80;
+    text-shadow: 0 0 10px #4ade80;
+  }
+
+  100% {
+    opacity: 0.1;
+  }
+}
+
+.critical-pulse {
+  animation: pulse-critical 1.5s infinite ease-in-out;
+}
+
+.critical-bg {
+  animation: flash-bg 1.5s infinite ease-in-out;
+}
+
+.blink-green {
+  animation: blink-green 0.8s infinite step-end;
+}
+
+.anta-regular {
+  font-family: "Anta", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}

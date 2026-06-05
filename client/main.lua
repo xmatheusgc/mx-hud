@@ -1,0 +1,176 @@
+--[[
+    mx-hud — Client Main
+    Reads data from mx-survival-core and vehicle state, sends to React NUI.
+]]
+
+local displayRadar = false
+local nuiReady = false
+
+-- Odometer & Tracking
+local lastVehCoords = nil
+local lastVehId = nil
+local currentOdometer = 0.0
+
+-- Hide radar
+CreateThread(function()
+    while true do
+        Wait(0)
+        DisplayRadar(displayRadar)
+    end
+end)
+
+-- Main data loop
+CreateThread(function()
+    while true do
+        Wait(200) -- 5 FPS for UI updates is usually enough for smooth bars, vehicle needs faster
+
+        if nuiReady then
+            local ped = PlayerPedId()
+            local inVehicle = IsPedInAnyVehicle(ped, false)
+
+            -- 1. Survival Core State
+            local survivalState = exports['mx-survival-core']:GetPlayerState() or {}
+
+            -- Also gather health/armor
+            local health = GetEntityHealth(ped)
+            local maxHealth = GetEntityMaxHealth(ped)
+            local deadHealth = (maxHealth >= 200) and 100 or 0
+            local healthPct = 0
+            if maxHealth > deadHealth then
+                healthPct = ((health - deadHealth) / (maxHealth - deadHealth)) * 100.0
+            end
+
+            local armor = GetPedArmour(ped)
+            local maxArmor = GetPlayerMaxArmour(PlayerId())
+            local armorPct = maxArmor > 0 and (armor / maxArmor) * 100.0 or 0.0
+
+            local payload = {
+                action = 'updateHUD',
+                health = healthPct,
+                armor = armorPct,
+                hunger = survivalState.hunger or 100,
+                thirst = survivalState.thirst or 100,
+                fatigue = survivalState.fatigue or 0,
+                stress = survivalState.stress or 0,
+                stamina = survivalState.stamina or 100,
+                pain = survivalState.pain or 0,
+                temperature = survivalState.bodyTemperature or 36.5,
+                wetness = survivalState.wetness or 0,
+                immunity = survivalState.immunity or 80.0,
+                diseases = survivalState.diseases or {},
+                injuries = survivalState.injuries or {},
+                inVehicle = inVehicle
+            }
+
+            if inVehicle then
+                local veh = GetVehiclePedIsIn(ped, false)
+                local vehClass = GetVehicleClass(veh)
+                local isAircraft = (vehClass == 15 or vehClass == 16)
+                local isHeli = (vehClass == 15)
+
+                local speed = GetEntitySpeed(veh) * 3.6 -- km/h
+                local rpm = GetVehicleCurrentRpm(veh)
+                local gear = GetVehicleCurrentGear(veh)
+
+                -- Odometer Tracking (Session-based)
+                local coords = GetEntityCoords(veh)
+                if lastVehCoords and veh == lastVehId then
+                    local dist = #(coords - lastVehCoords)
+                    if dist < 100.0 then
+                        currentOdometer = currentOdometer + (dist / 1000.0)
+                    end
+                end
+                lastVehCoords = coords
+                lastVehId = veh
+
+                -- Indicators & Lights
+                local _, lowBeam, highBeam = GetVehicleLightsState(veh)
+                local indicators = GetVehicleIndicatorLights(veh)
+
+                -- Engine Health & Temp
+                local engH = GetVehicleEngineHealth(veh)
+                local engT = GetVehicleEngineTemperature(veh)
+
+                -- Fuel logic
+                local fuel = GetVehicleFuelLevel(veh)
+
+                -- Handbrake & ABS & TC (Simple detection)
+                local handbrake = GetVehicleHandbrake(veh)
+                local isBraking = IsControlPressed(0, 72) -- INPUT_VEH_BRAKE
+                local isAccelerating = IsControlPressed(0, 71) -- INPUT_VEH_ACCELERATE
+
+                -- ABS only active when moving forward at a decent speed and braking
+                local abs = (isBraking and gear > 0 and speed > 15.0)
+
+                -- TC (Traction Control) flashes on wheel slip (high RPM, low speed, or burnout)
+                local isBurnout = IsVehicleInBurnout(veh)
+                local tc = isBurnout or (isAccelerating and gear > 0 and speed < 45.0 and rpm > 0.85)
+
+                -- Base Vehicle UI Payload
+                payload.isAircraft = isAircraft
+                payload.isHeli = isHeli
+                payload.speed = speed
+                payload.rpm = rpm
+                payload.gear = gear
+                payload.fuel = fuel
+                payload.odometer = currentOdometer
+                payload.indicators = indicators -- 0:None, 1:Left, 2:Right, 3:Both
+                payload.highBeam = highBeam == 1
+                payload.lowBeam = lowBeam == 1
+                payload.engineHealth = engH
+                payload.engineTemp = engT
+                payload.abs = abs
+                payload.tc = tc
+                payload.handbrake = handbrake
+
+                -- Aircraft specific data
+                if isAircraft then
+                    local rot = GetEntityRotation(veh, 2)
+                    -- For airspeed, knots is standard (1 km/h = 0.539957 knots)
+                    payload.airspeed = speed * 0.539957
+                    payload.altitude = coords.z -- Standard barometric (m)
+                    payload.pitch = rot.x
+                    payload.roll = rot.y
+                    payload.heading = rot.z
+                    payload.landingGear = GetLandingGearState(veh) -- 0: Deployed, 1: Closing, 3: Retracted, 4: Deploying
+                end
+            end
+
+            SendNUIMessage(payload)
+        end
+    end
+end)
+
+-- NUI Callbacks
+RegisterNUICallback('ready', function(data, cb)
+    nuiReady = true
+
+    -- Load KVP settings
+    local savedSettings = GetResourceKvpString('mx_hud_settings')
+    if savedSettings then
+        SendNUIMessage({
+            action = 'loadSettings',
+            settings = json.decode(savedSettings)
+        })
+    end
+
+    cb('ok')
+end)
+
+RegisterNUICallback('saveSettings', function(data, cb)
+    SetResourceKvp('mx_hud_settings', json.encode(data))
+    cb('ok')
+end)
+
+RegisterNUICallback('closeSettings', function(data, cb)
+    SetNuiFocus(false, false)
+    cb('ok')
+end)
+
+-- Key mapping for settings
+RegisterCommand('hudsettings', function()
+    SetNuiFocus(true, true)
+    SendNUIMessage({ action = 'openSettings' })
+end, false)
+
+RegisterKeyMapping('hudsettings', 'Abrir config da HUD', 'keyboard', 'I')
