@@ -70,7 +70,18 @@ CreateThread(function()
 
                 local speed = GetEntitySpeed(veh) * 3.6 -- km/h
                 local rpm = GetVehicleCurrentRpm(veh)
-                local gear = GetVehicleCurrentGear(veh)
+                local vehicleState = Entity(veh).state or {}
+                local gear = vehicleState.gear
+                if gear == nil then
+                    gear = GetVehicleCurrentGear(veh)
+                end
+                if vehicleState.transmissionMode == 'automatic' and (gear == 1 or gear == '1') then
+                    gear = 'D'
+                end
+                local numericGear = tonumber(gear)
+                if numericGear == nil then
+                    numericGear = (gear == 'D' and 1) or (gear == 'R' and -1) or (gear == 'N' and 0) or (gear == 'P' and -2) or 0
+                end
 
                 -- Odometer Tracking (Session-based)
                 local coords = GetEntityCoords(veh)
@@ -100,11 +111,11 @@ CreateThread(function()
                 local isAccelerating = IsControlPressed(0, 71) -- INPUT_VEH_ACCELERATE
 
                 -- ABS only active when moving forward at a decent speed and braking
-                local abs = (isBraking and gear > 0 and speed > 15.0)
+                local abs = (isBraking and numericGear > 0 and speed > 15.0)
 
                 -- TC (Traction Control) flashes on wheel slip (high RPM, low speed, or burnout)
                 local isBurnout = IsVehicleInBurnout(veh)
-                local tc = isBurnout or (isAccelerating and gear > 0 and speed < 45.0 and rpm > 0.85)
+                local tc = isBurnout or (isAccelerating and numericGear > 0 and speed < 45.0 and rpm > 0.85)
 
                 -- Base Vehicle UI Payload
                 payload.isAircraft = isAircraft

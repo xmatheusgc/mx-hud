@@ -33,7 +33,15 @@ function Speedometer({ data }) {
   }
   
   const speed = Math.round(data.speed || 0);
-  const gear = data.gear === 0 ? 'N' : data.gear === -1 ? 'R' : data.gear;
+  const gear = data.gear === -2 || data.gear === 'P'
+    ? 'P'
+    : data.gear === -1 || data.gear === 'R'
+      ? 'R'
+      : data.gear === 0 || data.gear === 'N'
+        ? 'N'
+        : data.gear === 'D'
+          ? 'D'
+          : data.gear;
 
   // SVG Arc Calculation
   const radius = 80;
@@ -92,7 +100,7 @@ function Speedometer({ data }) {
             <i className={`fa-solid fa-car-burst text-lg opacity-90 transition-colors duration-200`}
                style={{ color: data.tc ? '#FEFE0C' : 'rgba(255,255,255,0.2)' }}></i>
             <i className={`fa-solid fa-parking text-lg opacity-90 transition-colors duration-200`}
-               style={{ color: data.handbrake ? '#FF1E00' : 'rgba(255,255,255,0.2)' }}></i>
+               style={{ color: data.handbrake && gear !== 'N' ? '#FF1E00' : 'rgba(255,255,255,0.2)' }}></i>
           </div>
 
           {/* Large Gear in Middle */}
