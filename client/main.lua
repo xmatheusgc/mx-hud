@@ -11,6 +11,40 @@ local lastVehCoords = nil
 local lastVehId = nil
 local currentOdometer = 0.0
 
+exports('IsCrosshairEnabled', function()
+    return Config.ShowCrosshair == true
+end)
+
+local SNIPER_WEAPON_GROUP = 2685387236
+local SNIPER_WEAPONS = {
+    [GetHashKey('WEAPON_SNIPERRIFLE')] = true,
+    [GetHashKey('WEAPON_HEAVYSNIPER')] = true,
+    [GetHashKey('WEAPON_HEAVYSNIPER_MK2')] = true,
+    [GetHashKey('WEAPON_MARKSMANRIFLE')] = true,
+    [GetHashKey('WEAPON_MARKSMANRIFLE_MK2')] = true,
+    [GetHashKey('WEAPON_PRECISIONRIFLE')] = true
+}
+
+local function IsUsingSniper(ped)
+    local weapon = GetSelectedPedWeapon(ped)
+    return SNIPER_WEAPONS[weapon] == true
+        or GetWeapontypeGroup(weapon) == SNIPER_WEAPON_GROUP
+end
+
+-- Mantém a retícula nativa do GTA oculta quando desabilitada na configuração.
+CreateThread(function()
+    while true do
+        local ped = PlayerPedId()
+        local isAiming = IsPlayerFreeAiming(PlayerId()) or IsControlPressed(0, 25)
+        if IsUsingSniper(ped) and isAiming then
+            ShowHudComponentThisFrame(14)
+        elseif Config.ShowCrosshair ~= true or IsUsingSniper(ped) then
+            HideHudComponentThisFrame(14)
+        end
+        Wait(0)
+    end
+end)
+
 -- Hide radar
 CreateThread(function()
     while true do

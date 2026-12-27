@@ -12,4 +12,7 @@ ui_page 'web/dist/index.html'
 
 files { 'web/dist/**/*' }
 
-client_scripts { 'client/main.lua' }
+client_scripts {
+    'config.lua',
+    'client/main.lua'
+}
