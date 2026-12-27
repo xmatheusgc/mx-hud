@@ -3,6 +3,7 @@ import { useNuiEvent } from './hooks/useNuiEvent'
 import HudContainer from './components/HudContainer'
 import Speedometer from './components/Speedometer'
 import FlightInstruments from './components/FlightInstruments'
+import CompassBar from './components/CompassBar'
 import SettingsPanel from './components/SettingsPanel'
 import { fetchNui } from './utils/nui'
 import { DEV_MODE, DEV_HUD_DATA, DEV_SETTINGS } from './config/dev'
@@ -66,6 +67,13 @@ function App() {
 
   return (
     <div className="w-screen h-screen relative">
+      {(hudData.hasCompass || hudData.hasGps) && (
+        <CompassBar
+          heading={hudData.playerHeading}
+          streetName={hudData.streetName}
+          hasGps={hudData.hasGps}
+        />
+      )}
       <HudContainer data={hudData} settings={settings} />
       {hudData.inVehicle && !hudData.isAircraft && <Speedometer data={hudData} />}
       {hudData.inVehicle && hudData.isAircraft && <FlightInstruments data={hudData} />}

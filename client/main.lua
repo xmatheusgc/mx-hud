@@ -4,7 +4,43 @@
 ]]
 
 local displayRadar = false
+local hasCompass = false
+local hasGps = false
 local nuiReady = false
+local cachedSurvivalState = {}
+
+-- Event-driven survival state updates (replaces continuous 200ms export polling)
+AddEventHandler('survival:client:updateState', function(state)
+    cachedSurvivalState = type(state) == 'table' and state or {}
+end)
+
+-- Initial one-shot hydration in case mx-hud restarts after mx-survival-core
+CreateThread(function()
+    Wait(1000)
+    if GetResourceState('mx-survival-core') == 'started' and exports['mx-survival-core'] and exports['mx-survival-core'].GetPlayerState then
+        local ok, state = pcall(function() return exports['mx-survival-core']:GetPlayerState() end)
+        if ok and type(state) == 'table' then
+            cachedSurvivalState = state
+        end
+    end
+end)
+
+-- Item-gated navigation check (compass -> top compass bar; gps_device -> minimap + street name)
+CreateThread(function()
+    while true do
+        local c, g = false, false
+        if GetResourceState('mx-inventory') == 'started' and exports['mx-inventory'] and exports['mx-inventory'].GetItemCount then
+            local okC, countC = pcall(function() return exports['mx-inventory']:GetItemCount('compass') end)
+            local okG, countG = pcall(function() return exports['mx-inventory']:GetItemCount('gps_device') end)
+            c = okC and (tonumber(countC) or 0) > 0
+            g = okG and (tonumber(countG) or 0) > 0
+        end
+        hasCompass = c
+        hasGps = g
+        displayRadar = g
+        Wait(2000)
+    end
+end)
 
 -- Odometer & Tracking
 local lastVehCoords = nil
@@ -62,8 +98,15 @@ CreateThread(function()
             local ped = PlayerPedId()
             local inVehicle = IsPedInAnyVehicle(ped, false)
 
-            -- 1. Survival Core State
-            local survivalState = exports['mx-survival-core']:GetPlayerState() or {}
+            -- 1. Survival Core State (event-driven cache)
+            local survivalState = cachedSurvivalState or {}
+
+            local pedCoords = GetEntityCoords(ped)
+            local streetName = ''
+            if hasGps then
+                local streetHash = GetStreetNameAtCoord(pedCoords.x, pedCoords.y, pedCoords.z)
+                streetName = streetHash and GetStreetNameFromHashKey(streetHash) or ''
+            end
 
             -- Also gather health/armor
             local health = GetEntityHealth(ped)
@@ -93,7 +136,11 @@ CreateThread(function()
                 immunity = survivalState.immunity or 80.0,
                 diseases = survivalState.diseases or {},
                 injuries = survivalState.injuries or {},
-                inVehicle = inVehicle
+                inVehicle = inVehicle,
+                hasCompass = hasCompass,
+                hasGps = hasGps,
+                playerHeading = GetEntityHeading(ped),
+                streetName = streetName,
             }
 
             if inVehicle then
