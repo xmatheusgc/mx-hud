@@ -1,7 +1,25 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+
+const LAYOUT_OPTIONS = [
+  { id: 'bars', icon: 'fa-bars-staggered', label: 'Barras Clássicas' },
+  { id: 'circles', icon: 'fa-circle-notch', label: 'Anéis' },
+  { id: 'minimal', icon: 'fa-minus', label: 'Minimalista' }
+];
 
 function SettingsPanel({ settings, onSave, onClose }) {
-  const [localSettings, setLocalSettings] = React.useState({ ...settings });
+  const [localSettings, setLocalSettings] = useState({ ...settings });
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const handleLayoutChange = (layout) => {
     setLocalSettings(prev => ({ ...prev, layout }));
@@ -13,65 +31,94 @@ function SettingsPanel({ settings, onSave, onClose }) {
   };
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center z-[1000] bg-black/40 backdrop-blur-sm">
-      <div className="bg-[#1d2330]/95 backdrop-blur-md text-white border border-white/10 rounded-2xl w-[600px] max-w-[90%] shadow-[0_0_40px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden">
+    <div
+      className="absolute inset-0 flex items-center justify-center z-[1000] bg-black/60"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-[#121212] text-[#e4e4e7] border border-white/15 rounded-none w-[520px] max-w-[92%] shadow-[0_12px_40px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden">
         
-        {/* Header */}
-        <div className="p-6 border-b border-white/5 bg-[#293241]/80 flex justify-between items-center">
-          <h2 className="text-xl font-bold flex items-center gap-3 drop-shadow-md">
-            <i className="fa-solid fa-sliders text-sky-400"></i> Interface Customization
-          </h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors cursor-pointer text-xl">
-            <i className="fa-solid fa-xmark"></i>
+        {/* Header (mx-inventory style bar) */}
+        <div className="flex items-stretch border-b border-white/15 bg-[#18181b]">
+          <div className="flex-1 px-4 py-2.5 bg-white text-black flex items-center gap-2.5">
+            <i className="fa-solid fa-sliders text-xs"></i>
+            <span className="text-xs font-bold tracking-widest uppercase">
+              [I] HUD / INTERFACE
+            </span>
+          </div>
+          <button
+            onClick={onClose}
+            className="px-4 py-2.5 bg-[#18181b] hover:bg-white/10 text-white/60 hover:text-white border-l border-white/15 transition-colors cursor-pointer flex items-center gap-2 text-[11px] font-bold tracking-widest uppercase"
+            aria-label="Fechar"
+          >
+            <span>[ESC]</span>
+            <i className="fa-solid fa-xmark text-xs"></i>
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-8 flex flex-col gap-8">
-          
-          {/* Layout Selection */}
-          <div className="flex flex-col gap-4">
-            <span className="text-sm font-bold tracking-widest text-slate-400 uppercase">Survival HUD Style</span>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { id: 'bars', icon: 'fa-bars-staggered', label: 'Classic Bars' },
-                { id: 'circles', icon: 'fa-circle-notch', label: 'Rings' },
-                { id: 'minimal', icon: 'fa-minus', label: 'Minimalist' },
-                { id: 'dayz', icon: 'fa-skull', label: 'DayZ (Icons Only)' }
-              ].map(opt => (
-                <button 
-                  key={opt.id}
-                  className={`flex items-center gap-3 p-4 rounded-xl border text-sm font-semibold transition-all cursor-pointer ${
-                    localSettings.layout === opt.id 
-                      ? 'bg-sky-500/20 border-sky-400 text-sky-300 shadow-[0_0_15px_rgba(56,189,248,0.2)]' 
-                      : 'bg-black/20 border-white/5 text-slate-300 hover:bg-white/5'
-                  }`}
-                  onClick={() => handleLayoutChange(opt.id)}
-                >
-                  <i className={`fa-solid ${opt.icon} text-lg w-6 text-center`}></i>
-                  {opt.label}
-                </button>
-              ))}
+        <div className="p-5 flex flex-col gap-4 bg-[#141414]">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
+              <span className="text-[11px] font-bold tracking-widest text-white/50 uppercase">
+                ESTILO DA HUD
+              </span>
+              <span className="text-[10px] tracking-widest text-white/30 uppercase">
+                SELECIONE UM LAYOUT
+              </span>
             </div>
-            <p className="text-xs text-slate-500 mt-1">Changes how hunger, thirst, and other health variables are visually represented.</p>
-          </div>
 
+            <div className="grid grid-cols-3 gap-0 border border-white/15 bg-[#0e0e0e]">
+              {LAYOUT_OPTIONS.map((opt, idx) => {
+                const isSelected = localSettings.layout === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    className={`flex flex-col items-center justify-center gap-2.5 py-5 px-3 text-xs font-bold tracking-wider uppercase transition-colors cursor-pointer ${
+                      idx !== 0 ? 'border-l border-white/10' : ''
+                    } ${
+                      isSelected
+                        ? 'bg-white text-black'
+                        : 'bg-transparent text-white/60 hover:bg-white/[0.06] hover:text-white'
+                    }`}
+                    onClick={() => handleLayoutChange(opt.id)}
+                  >
+                    <i className={`fa-solid ${opt.icon} text-lg`}></i>
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="text-[11px] text-white/40 pt-1">
+              Altera como vida, fome, sede e os demais indicadores de sobrevivência são exibidos na tela.
+            </p>
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t border-white/5 bg-[#293241]/40 flex justify-end gap-3">
-          <button 
-            onClick={onClose} 
-            className="px-6 py-2.5 rounded-lg text-sm font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button 
-            onClick={saveAndClose} 
-            className="px-8 py-2.5 rounded-lg text-sm font-bold bg-sky-500 text-white hover:bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.3)] transition-all cursor-pointer"
-          >
-            Apply Changes
-          </button>
+        <div className="px-5 py-3 border-t border-white/15 bg-[#18181b] flex items-center justify-between">
+          <div className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-white/40 uppercase">
+            <kbd className="px-1.5 py-0.5 bg-black/50 border border-white/20 text-white/70 font-mono text-[10px]">
+              ESC
+            </kbd>
+            <span>FECHAR</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 text-[11px] font-bold tracking-widest uppercase text-white/70 hover:text-white bg-black/40 hover:bg-white/10 border border-white/15 transition-colors cursor-pointer"
+            >
+              CANCELAR
+            </button>
+            <button
+              onClick={saveAndClose}
+              className="px-5 py-2 text-[11px] font-bold tracking-widest uppercase bg-white hover:bg-zinc-200 text-black border border-white transition-colors cursor-pointer"
+            >
+              APLICAR
+            </button>
+          </div>
         </div>
       </div>
     </div>

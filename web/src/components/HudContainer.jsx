@@ -2,11 +2,11 @@ import React from 'react';
 import BarIndicator from './indicators/BarIndicator';
 import CircleIndicator from './indicators/CircleIndicator';
 import MinimalIndicator from './indicators/MinimalIndicator';
-import DayzIndicator from './indicators/DayzIndicator';
 import StatusEffectsStrip from './StatusEffectsStrip';
 
 function HudContainer({ data, settings }) {
-  const layout = settings.layout || 'bars';
+  const validLayouts = ['bars', 'circles', 'minimal'];
+  const layout = validLayouts.includes(settings.layout) ? settings.layout : 'bars';
 
   // Order of stats
   const keys = [
@@ -28,7 +28,6 @@ function HudContainer({ data, settings }) {
     switch (layout) {
       case 'circles': return <CircleIndicator {...props} />;
       case 'minimal': return <MinimalIndicator {...props} />;
-      case 'dayz': return <DayzIndicator {...props} />;
       case 'bars':
       default:
         return <BarIndicator {...props} />;
@@ -37,7 +36,7 @@ function HudContainer({ data, settings }) {
 
   const getContainerClasses = () => {
     const base = "absolute bottom-5 left-5 flex flex-wrap gap-1.5 items-start content-start z-10";
-    const layoutClasses = layout === 'bars' ? 'flex-col max-w-[200px]' : (layout === 'dayz' ? 'flex-col max-w-[50px] gap-2' : 'flex-row max-w-[400px]');
+    const layoutClasses = layout === 'bars' ? 'flex-col max-w-[200px]' : 'flex-row max-w-[400px]';
     return `${base} ${layoutClasses}`;
   };
 

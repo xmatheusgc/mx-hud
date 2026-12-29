@@ -1,5 +1,5 @@
 // Modo desenvolvimento - ativa quando não está rodando no FiveM
-export const DEV_MODE = !window.GetParent; // GetParent é uma função do NUI do FiveM
+export const DEV_MODE = typeof window.GetParentResourceName !== 'function';
 
 // Dados mockados para desenvolvimento
 export const DEV_HUD_DATA = {

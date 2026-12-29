@@ -10,6 +10,7 @@ import { DEV_MODE, DEV_HUD_DATA, DEV_SETTINGS } from './config/dev'
 
 function App() {
   // Global visibility (e.g., hide when F8 or esc is open if we want, but usually FiveM handles NUI focus)
+  const [visible, setVisible] = useState(DEV_MODE)
   const [showSettings, setShowSettings] = useState(false)
   const [hudData, setHudData] = useState(DEV_MODE ? DEV_HUD_DATA : {
     health: 100,
@@ -38,6 +39,14 @@ function App() {
     fetchNui('ready', {})
   }, [])
 
+  useNuiEvent('setVisible', (data) => {
+    const nextVisible = Boolean(data?.visible)
+    setVisible(nextVisible)
+    if (!nextVisible) {
+      setShowSettings(false)
+    }
+  })
+
   useNuiEvent('updateHUD', (data) => {
     setHudData(prev => ({ ...prev, ...data }))
   })
@@ -48,9 +57,14 @@ function App() {
 
   useNuiEvent('loadSettings', (data) => {
     if (data.settings) {
+      const validLayouts = ['bars', 'circles', 'minimal']
+      const loadedLayout = validLayouts.includes(data.settings.layout)
+        ? data.settings.layout
+        : 'bars'
       setSettings(prev => ({
         ...prev,
-        ...data.settings
+        ...data.settings,
+        layout: loadedLayout
       }))
     }
   })
@@ -64,6 +78,8 @@ function App() {
     setSettings(newSettings)
     fetchNui('saveSettings', newSettings)
   }
+
+  if (!visible) return null
 
   return (
     <div className="w-screen h-screen relative">
